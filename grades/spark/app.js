@@ -194,13 +194,14 @@ function renderAdmin(x){
 function renderDashboard(){
  const x=$("adminArea"),v=renderVersion;
  x.innerHTML='<section class="dashboard-filters" aria-label="تصفية الدرجات"><div class="dashboard-filter-grid">'+
- '<div class="dashboard-filter"><label for="dashStudent">اسم الطالب</label><input id="dashStudent" type="search" placeholder="ابحث باسم الطالب" autocomplete="off"></div>'+
+ select("dashStudent","اسم الطالب",[["","جميع الطلاب"],...students.slice().sort((a,b)=>a.name.localeCompare(b.name,"ar")).map(st=>[st.id,st.name+" – "+className(st.classId)])],"").replace('class="field"','class="dashboard-filter"')+
  select("dashSubject","المادة",[["","جميع المواد"],...subs],"").replace('class="field"','class="dashboard-filter"')+
  select("dashPeriod","الفترة",[["","جميع الفترات"],...periods],"").replace('class="field"','class="dashboard-filter"')+
  select("dashClass","الصف",[["","جميع الصفوف"],...classrooms],"").replace('class="field"','class="dashboard-filter"')+
+ select("dashStatus","المهارات",[["","جميع المهارات"],["recorded","مرصودة"],["unrecorded","لم تُرصد"]],"").replace('class="field"','class="dashboard-filter"')+
  '</div></section><section class="panel"><div id="dashResults"><p class="hint">جارٍ تحميل درجات الطلاب...</p></div></section>';
  const draw=allGrades=>{
-  const q=$("dashStudent").value.trim().toLocaleLowerCase("ar"),su=$("dashSubject").value,pe=$("dashPeriod").value,cl=$("dashClass").value;
+  const studentId=$("dashStudent").value,su=$("dashSubject").value,pe=$("dashPeriod").value,cl=$("dashClass").value,status=$("dashStatus").value;
   const studentMap=new Map(students.map(st=>[st.id,st]));
   const recordMap=new Map(allGrades.map(g=>[[g.studentId,g.subjectId,g.classId,g.periodId,g.testId].join("|"),g]));
   const combos=new Map();
@@ -218,8 +219,8 @@ function renderDashboard(){
    if(!combos.has(key))combos.set(key,{studentId:g.studentId,subjectId:g.subjectId,classId:g.classId,periodId:g.periodId});
   }
   const rows=[...combos.values()].filter(r=>{
-   const name=studentMap.get(r.studentId)?.name||"طالب غير مسجل";
-   return (!q||name.toLocaleLowerCase("ar").includes(q))&&(!su||r.subjectId===su)&&(!pe||r.periodId===pe)&&(!cl||r.classId===cl);
+   const recordCount=tests.reduce((n,[t])=>n+(recordMap.has([r.studentId,r.subjectId,r.classId,r.periodId,t].join("|"))?1:0),0);
+   return (!studentId||r.studentId===studentId)&&(!su||r.subjectId===su)&&(!pe||r.periodId===pe)&&(!cl||r.classId===cl)&&(!status||(status==="recorded"?recordCount>0:recordCount<tests.length));
   }).sort((a,b)=>{
    const na=studentMap.get(a.studentId)?.name||"",nb=studentMap.get(b.studentId)?.name||"";
    return na.localeCompare(nb,"ar")||a.subjectId.localeCompare(b.subjectId)||a.periodId.localeCompare(b.periodId);
@@ -238,7 +239,7 @@ function renderDashboard(){
  getDocs(collection(db,"ys_grades")).then(snapshot=>{
   if(renderVersion!==v||tab!=="dashboard"||!$("dashResults"))return;
   const allGrades=docArr(snapshot);
-  ["dashStudent","dashSubject","dashPeriod","dashClass"].forEach(id=>$(id).addEventListener(id==="dashStudent"?"input":"change",()=>draw(allGrades)));
+  ["dashStudent","dashSubject","dashPeriod","dashClass","dashStatus"].forEach(id=>$(id).addEventListener("change",()=>draw(allGrades)));
   draw(allGrades);
  }).catch(e=>{if(renderVersion===v&&$("dashResults"))$("dashResults").innerHTML='<div class="notice">تعذّر تحميل الدرجات: '+safe(explain(e))+'</div>'});
 }
