@@ -23,7 +23,7 @@ const codeGenerate=()=>{const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopq
 const gradeId=(s,c,id,p,t)=>[s,c,id,p,t].join("_"),lockId=(s,p,t)=>[s,p,t].join("_");
 const docArr=snap=>snap.docs.map(d=>({id:d.id,...d.data()}));
 const labelsForClasses=v=>v.map(className).join("، ");
-let auth,db,regAuth,role="",page="subjects",subjectId="",group=null,students=[],groups=[],locks=[],selected=null,grades={},period="p0",test="all",tab="locks",busy=false,renderVersion=0;
+let auth,db,regAuth,role="",page="subjects",subjectId="",group=null,students=[],groups=[],locks=[],selected=null,grades={},period="p0",test="all",tab="dashboard",busy=false,renderVersion=0;
 function flash(msg){const t=$("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(flash.timer);flash.timer=setTimeout(()=>t.hidden=true,4700)}
 function explain(e){
  console.error("Firebase:",e?.code||"error");
@@ -115,13 +115,14 @@ function render(){renderVersion++;nav();const x=$("screen");if(!x)return;
 function renderSubjects(x){
  x.innerHTML=html("اختر المادة الدراسية","بوابة رصد الدرجات")+
  '<div class="grid" style="margin-top:16px">'+SUBJECTS.map((s,i)=>'<button class="item" data-sub="'+i+'"><strong>'+safe(s)+'</strong></button>').join("")+'</div>'+
- '<div style="margin-top:18px">'+btn("دخول منسق الموقع","adminLogin","outline full")+'</div>';
+ '<div style="margin-top:18px">'+btn("معلم برنامج يسير التعليمي","adminLogin","outline full")+'</div>';
  x.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{subjectId=subId(Number(b.dataset.sub));page="login";render()});
  $("adminLogin").onclick=()=>{subjectId="";page="login";render()};
 }
 function renderLogin(x){
  const admin=!subjectId;
- x.innerHTML='<section class="panel">'+html(admin?"دخول منسق الموقع":subjectName(subjectId),"تسجيل الدخول الآمن")+
+ x.innerHTML=(admin?'<section class="panel program-intro"><h2 class="h">برنامج يسير التعليمي</h2><p class="program-subtitle">نحو تعليم شامل يراعي الفروق الفردية</p><p class="hint">يُعنى برنامج يسير التعليمي بتقديم خدمات تعليمية متخصصة للطلاب ذوي الذكاء الحدي (بطيئي التعلم)، من خلال بيئة تعليمية مرنة تراعي احتياجاتهم الفردية وتدعم تقدمهم الأكاديمي.</p><h3 class="section-h">أهداف البرنامج:</h3><ul class="program-goals"><li>تقديم خدمات تعليمية تتناسب مع قدرات الطلاب واحتياجاتهم.</li><li>تنمية المهارات الأكاديمية والحياتية والوظيفية.</li><li>تعزيز فرص النجاح والاستمرار في التعليم.</li><li>دعم تعلم الطلاب داخل فصول التعليم العام وغرفة المصادر.</li><li>استثمار قدرات الطلاب وتمكينهم من المشاركة الفاعلة في المجتمع.</li></ul></section>':'')+
+ '<section class="panel">'+html(admin?"معلم برنامج يسير التعليمي":subjectName(subjectId),"تسجيل الدخول الآمن")+
  (admin?'<p class="hint">أدخل البريد وكلمة المرور اللذين أنشأتهما بصفتك منسقًا في Firebase Authentication.</p><div class="field"><label for="email">البريد الإلكتروني</label><input type="email" id="email" autocomplete="username"></div>':'<p class="hint">أدخل رمز المجموعة الذي أصدره المنسق. لا يلزم اسم معلم أو بريده الشخصي.</p>')+
  '<div class="field"><label for="secret">'+(admin?"كلمة المرور":"رمز المجموعة")+'</label><input type="password" id="secret" maxlength="128" autocomplete="current-password"></div>'+
  '<div class="actions">'+btn("دخول","loginBtn")+btn("عودة","back","outline")+'</div></section>';
@@ -183,12 +184,65 @@ function renderGrades(x){
  fetchRows();
 }
 function renderAdmin(x){
- const tabs=[["locks","الفترات والتقييمات"],["students","إدارة الطلاب"],["groups","رموز وإسناد الفصول"],["export","تصدير Excel"]];
+ const tabs=[["dashboard","لوحة المعلومات"],["locks","الفترات والتقييمات"],["students","إدارة الطلاب"],["groups","رموز وإسناد الفصول"],["export","تصدير Excel"]];
  x.innerHTML=html("لوحة منسق الموقع","إدارة برنامج يسير")+'<div class="tabs" style="grid-template-columns:repeat(2,1fr);margin:16px 0">'+
  tabs.map(([id,t])=>'<button data-tab="'+id+'" class="'+(tab===id?"active":"")+'">'+safe(t)+'</button>').join("")+'</div><div id="adminArea"></div>';
  x.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
- if(tab==="locks")renderLocks();else if(tab==="students")renderAdminStudents();else if(tab==="groups")renderGroups();else renderExport();
+ if(tab==="dashboard")renderDashboard();else if(tab==="locks")renderLocks();else if(tab==="students")renderAdminStudents();else if(tab==="groups")renderGroups();else renderExport();
 }
+
+function renderDashboard(){
+ const x=$("adminArea"),v=renderVersion;
+ x.innerHTML='<section class="dashboard-filters" aria-label="تصفية الدرجات"><div class="dashboard-filter-grid">'+
+ '<div class="dashboard-filter"><label for="dashStudent">اسم الطالب</label><input id="dashStudent" type="search" placeholder="ابحث باسم الطالب" autocomplete="off"></div>'+
+ select("dashSubject","المادة",[["","جميع المواد"],...subs],"").replace('class="field"','class="dashboard-filter"')+
+ select("dashPeriod","الفترة",[["","جميع الفترات"],...periods],"").replace('class="field"','class="dashboard-filter"')+
+ select("dashClass","الصف",[["","جميع الصفوف"],...classrooms],"").replace('class="field"','class="dashboard-filter"')+
+ '</div></section><section class="panel"><div id="dashResults"><p class="hint">جارٍ تحميل درجات الطلاب...</p></div></section>';
+ const draw=allGrades=>{
+  const q=$("dashStudent").value.trim().toLocaleLowerCase("ar"),su=$("dashSubject").value,pe=$("dashPeriod").value,cl=$("dashClass").value;
+  const studentMap=new Map(students.map(st=>[st.id,st]));
+  const recordMap=new Map(allGrades.map(g=>[[g.studentId,g.subjectId,g.classId,g.periodId,g.testId].join("|"),g]));
+  const combos=new Map();
+  for(const st of students){
+   for(const sub of st.subjects||[]){
+    for(const [pid] of periods){
+     const key=[st.id,sub,st.classId,pid].join("|");
+     combos.set(key,{studentId:st.id,subjectId:sub,classId:st.classId,periodId:pid});
+    }
+   }
+  }
+  // Preserve recorded grades even for subjects subsequently changed or students archived.
+  for(const g of allGrades){
+   const key=[g.studentId,g.subjectId,g.classId,g.periodId].join("|");
+   if(!combos.has(key))combos.set(key,{studentId:g.studentId,subjectId:g.subjectId,classId:g.classId,periodId:g.periodId});
+  }
+  const rows=[...combos.values()].filter(r=>{
+   const name=studentMap.get(r.studentId)?.name||"طالب غير مسجل";
+   return (!q||name.toLocaleLowerCase("ar").includes(q))&&(!su||r.subjectId===su)&&(!pe||r.periodId===pe)&&(!cl||r.classId===cl);
+  }).sort((a,b)=>{
+   const na=studentMap.get(a.studentId)?.name||"",nb=studentMap.get(b.studentId)?.name||"";
+   return na.localeCompare(nb,"ar")||a.subjectId.localeCompare(b.subjectId)||a.periodId.localeCompare(b.periodId);
+  });
+  const gradeAt=(r,t)=>recordMap.get([r.studentId,r.subjectId,r.classId,r.periodId,t].join("|"));
+  const recorded=rows.reduce((n,r)=>n+tests.reduce((k,[t])=>k+(gradeAt(r,t)?1:0),0),0);
+  const uniqueStudents=new Set(rows.map(r=>r.studentId)).size;
+  const uniqueSubjects=new Set(rows.map(r=>r.subjectId)).size;
+  const cell=(g)=>g?'<b class="dash-grade">'+safe(g.value)+'</b>':'<span class="dash-unrecorded">لم تُرصد</span>';
+  $("dashResults").innerHTML='<div class="bar"><div><span class="eyebrow">سجل جميع المواد والطلاب</span><h2 class="h">لوحة معلومات الدرجات</h2></div></div>'+
+  '<div class="dash-stats"><div class="stat"><small>الطلاب</small><strong>'+uniqueStudents+'</strong></div><div class="stat"><small>المواد</small><strong>'+uniqueSubjects+'</strong></div><div class="stat"><small>الدرجات المرصودة</small><strong>'+recorded+'</strong></div><div class="stat"><small>درجات لم تُرصد</small><strong>'+(rows.length*2-recorded)+'</strong></div></div>'+
+  (rows.length?'<div class="table-scroll"><table class="export dash-table"><thead><tr><th>اسم الطالب</th><th>الصف</th><th>المادة</th><th>الفترة</th><th>تقويمية تحريرية</th><th>المهام الأدائية والمشاركة والتفاعل</th></tr></thead><tbody>'+
+   rows.map(r=>'<tr><td>'+safe(studentMap.get(r.studentId)?.name||"طالب غير مسجل")+'</td><td>'+safe(className(r.classId))+'</td><td>'+safe(subjectName(r.subjectId))+'</td><td>'+safe(PERIODS[Number(r.periodId.slice(1))]||"غير معروف")+'</td><td>'+cell(gradeAt(r,"t0"))+'</td><td>'+cell(gradeAt(r,"t1"))+'</td></tr>').join("")+
+   '</tbody></table></div>':'<div class="empty">لا توجد بيانات مطابقة للاختيارات المحددة.</div>');
+ };
+ getDocs(collection(db,"ys_grades")).then(snapshot=>{
+  if(renderVersion!==v||tab!=="dashboard"||!$("dashResults"))return;
+  const allGrades=docArr(snapshot);
+  ["dashStudent","dashSubject","dashPeriod","dashClass"].forEach(id=>$(id).addEventListener(id==="dashStudent"?"input":"change",()=>draw(allGrades)));
+  draw(allGrades);
+ }).catch(e=>{if(renderVersion===v&&$("dashResults"))$("dashResults").innerHTML='<div class="notice">تعذّر تحميل الدرجات: '+safe(explain(e))+'</div>'});
+}
+
 function renderLocks(){
  const x=$("adminArea");x.innerHTML='<section class="panel">'+html("فتح وإغلاق الرصد","المادة · الفترة · نوع التقييم")+
  select("lockSub","المادة",subs,"s0")+select("lockPer","الفترة",periods,"p0")+
