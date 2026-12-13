@@ -161,6 +161,45 @@
   .banner .official-divider{height:74px;background:rgba(255,255,255,.46)}
   .banner .official-lines{font-size:10.5px;line-height:1.45}
 }
+/* لوحة المنسق: المرشحات الثابتة أسفل الترويسة */
+.dashboard-filters{
+ position:sticky;top:0;z-index:8;
+ padding:12px 14px;margin:0 0 16px;
+ border:1px solid rgba(112,48,160,.16);
+ border-radius:16px;
+ background:rgba(245,246,251,.82);
+ -webkit-backdrop-filter:blur(14px);
+ backdrop-filter:blur(14px);
+ box-shadow:0 7px 25px rgba(23,44,70,.07);
+}
+.dashboard-filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dashboard-filter{display:flex;flex-direction:column;gap:5px;min-width:0}
+.dashboard-filter label{font-size:12px;font-weight:700;color:#382972}
+.dashboard-filter input,.dashboard-filter select{
+ width:100%;min-width:0;min-height:42px;
+ border:1px solid rgba(112,48,160,.18);
+ border-radius:12px;padding:9px;
+ background:rgba(255,255,255,.72);
+ color:#172c46;font:inherit;font-size:13px;
+}
+.dash-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+.dash-stats .stat small,.dash-stats .stat strong{display:block}
+.dash-stats .stat small{font-size:11px;color:#62708a}
+.dash-stats .stat strong{font-size:21px;color:#382972;margin-top:3px}
+.dash-table{min-width:780px}
+.dash-table td,.dash-table th{white-space:normal;min-width:84px;vertical-align:middle}
+.dash-table td:first-child{min-width:130px;font-weight:700}
+.dash-grade{font-variant-numeric:tabular-nums;color:#145f66}
+.dash-unrecorded{color:#806f79;font-size:11px}
+.program-intro .h{margin-bottom:3px}
+.program-subtitle{font-size:16px;font-weight:700;color:#7030a0;margin:0 0 12px}
+.program-goals{margin:8px 0 0;padding-right:22px;padding-left:0;line-height:1.95;color:#35465c;font-size:14px}
+.program-goals li{margin:2px 0}
+@media(max-width:700px){
+ .dashboard-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dashboard-filters{padding:10px;margin-bottom:12px}
+ .dash-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #nav[hidden],#toast[hidden]{display:none!important}
 </style></head><body>
 <div class="app">
